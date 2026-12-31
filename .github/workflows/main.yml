@@ -1,33 +1,32 @@
 name: Build One OS
-
-on:
-  push:
-  pull_request:
-  workflow_dispatch:
+on: [push, workflow_dispatch]
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-
-      - name: Build dan test
+      - name: Build
         run: |
-          if [ ! -f settings.gradle.kts ]; then
-            if [ ! -d OneOS ]; then unzip -q OneOS-M1.zip; fi
-            cd OneOS
+          if [ -f OneOS-Full.zip ]; then
+            unzip -qo OneOS-Full.zip
+          else
+            for z in OneOS-M*.zip; do
+              if [ -f "$z" ]; then unzip -qo "$z"; fi
+            done
           fi
+          for z in Update-*.zip; do
+            if [ -f "$z" ]; then unzip -qo "$z"; fi
+          done
+          if [ ! -f settings.gradle.kts ]; then cd OneOS; fi
           gradle testDebugUnitTest assembleDebug
-
       - uses: actions/upload-artifact@v4
         with:
           name: OneOS-debug
